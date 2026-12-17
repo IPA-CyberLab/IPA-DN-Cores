@@ -676,6 +676,8 @@ public class HttpServerOptions
     public string ReverseProxyOverride_HeaderName_X_Forwarded_Host { get; set; } = "X-Forwarded-Host";
     public string ReverseProxyOverride_HeaderName_X_Forwarded_Proto { get; set; } = "X-Forwarded-Proto";
 
+    public HttpProtocols SupportedHttpProtocols { get; set; } = HttpProtocols.Http1; // HTTP/2 以降はよく脆弱性が出るので HTTP/1 に限定
+
     public bool DisableExcessiveHtmlEncoding { get; set; } = true;
 
     public bool DisableHttpKeepAlive { get; set; } = false;
@@ -785,17 +787,29 @@ public class HttpServerOptions
         if (this.LocalHostOnly)
         {
             foreach (int port in this.HttpPortsList) opt.ListenLocalhost(port);
-            foreach (int port in this.HttpsPortsList) opt.ListenLocalhost(port, lo => EnableHttps(lo));
+            foreach (int port in this.HttpsPortsList) opt.ListenLocalhost(port, lo =>
+            {
+                EnableHttps(lo);
+                lo.Protocols = this.SupportedHttpProtocols;
+            });
         }
         else if (this.IPv4Only)
         {
             foreach (int port in this.HttpPortsList) opt.Listen(IPAddress.Any, port);
-            foreach (int port in this.HttpsPortsList) opt.Listen(IPAddress.Any, port, lo => EnableHttps(lo));
+            foreach (int port in this.HttpsPortsList) opt.Listen(IPAddress.Any, port, lo =>
+            {
+                EnableHttps(lo);
+                lo.Protocols = this.SupportedHttpProtocols;
+            });
         }
         else
         {
             foreach (int port in this.HttpPortsList) opt.ListenAnyIP(port);
-            foreach (int port in this.HttpsPortsList) opt.ListenAnyIP(port, lo => EnableHttps(lo));
+            foreach (int port in this.HttpsPortsList) opt.ListenAnyIP(port, lo =>
+            {
+                EnableHttps(lo);
+                lo.Protocols = this.SupportedHttpProtocols;
+            });
         }
 
         opt.Limits.MaxRequestBodySize = this.MaxRequestBodySize;
